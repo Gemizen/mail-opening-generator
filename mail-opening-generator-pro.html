@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>メール冒頭ジェネレーター Pro（mail-opening-generator）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 440px) {
+      .month-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .month-btn {
+      padding: 7px 4px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .month-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .month-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* カスタムメニュー（折り畳み） */
+    .accordion-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .accordion-toggle:hover {
+      background: #f3f4f6;
+    }
+
+    .accordion-body {
+      display: none;
+      padding-top: 10px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .accordion-body.open {
+      display: flex;
+    }
+
+    .option-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 出力エリア */
+    .output-box {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+      background: #fcfcfd;
+      resize: vertical;
+    }
+
+    .output-box:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 160px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary.copied {
+      background: var(--success);
+    }
+
+    .btn-secondary {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #f9fafb;
+    }
+
+    .meta-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <div class="header-row">
+        <h1 class="title">メール冒頭ジェネレーター</h1>
+      </div>
+
+      <span class="label">1. 送る月を選択</span>
+      <div id="monthGrid" class="month-grid"></div>
+    </div>
+
+    <div class="panel">
+      <button id="accordionToggle" class="accordion-toggle" type="button" aria-expanded="true">
+        <span>⚙️ カスタムメニュー</span>
+        <span id="accordionIcon">－ 閉じる</span>
+      </button>
+
+      <div id="accordionBody" class="accordion-body open">
+        <div class="option-group">
+          <span class="label">月ごとのパターン</span>
+          <div id="patternChips" class="chip-row">
+            <button class="chip active" type="button" data-pattern="season">時候重視</button>
+            <button class="chip" type="button" data-pattern="concise">簡潔</button>
+            <button class="chip" type="button" data-pattern="soft">やわらかめ</button>
+          </div>
+
+          <span class="label" style="margin-top: 4px;">相手との関係性</span>
+          <div id="relationChips" class="chip-row">
+            <button class="chip active" type="button" data-relation="client">取引先・社外</button>
+            <button class="chip" type="button" data-relation="boss">社内・上司／目上</button>
+            <button class="chip" type="button" data-relation="colleague">社内・同僚／他部署</button>
+            <button class="chip" type="button" data-relation="longtime">久しぶりの相手</button>
+          </div>
+
+          <span class="label" style="margin-top: 4px;">送信媒体</span>
+          <div id="mediaChips" class="chip-row">
+            <button class="chip active" type="button" data-media="email">メール</button>
+            <button class="chip" type="button" data-media="chat">チャット（Slack・Teams等）</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="label">2. 生成された冒頭文（そのまま編集・コピー可能）</span>
+      <textarea id="outputArea" class="output-box"></textarea>
+      <div class="actions">
+        <button id="copyBtn" class="btn-primary" type="button">📋 ワンクリックでコピー</button>
+        <button id="resetBtn" class="btn-secondary" type="button">元に戻す</button>
+      </div>
+      <div id="metaNote" class="meta-note"></div>
+    </div>
+  </div>
+
+  <script>
+    const MONTHLY_DATA = {
+      1: {
+        greeting: "新春の候、",
+        seasonWord: "寒さ厳しき折",
+        softWord: "お正月気分も落ち着き始めた頃",
+        shortWord: "新年を迎え、"
+      },
+      2: {
+        greeting: "立春の候、",
+        seasonWord: "余寒厳しき折",
+        softWord: "まだ寒さが残る頃",
+        shortWord: "寒さが続く中、"
+      },
+      3: {
+        greeting: "早春の候、",
+        seasonWord: "年度末を迎え何かとお忙しい折",
+        softWord: "少しずつ春の気配が感じられる頃",
+        shortWord: "年度末のお忙しい中、"
+      },
+      4: {
+        greeting: "陽春の候、",
+        seasonWord: "新年度が始まり慌ただしい折",
+        softWord: "新生活や新体制で動きが増える頃",
+        shortWord: "新年度に入り、"
+      },
+      5: {
+        greeting: "薫風の候、",
+        seasonWord: "過ごしやすい季節となりましたが",
+        softWord: "新緑が心地よい季節となりましたが",
+        shortWord: "連休明けでお忙しい中、"
+      },
+      6: {
+        greeting: "入梅の候、",
+        seasonWord: "梅雨空が続く折",
+        softWord: "雨模様の日が増える頃",
+        shortWord: "梅雨入りし、"
+      },
+      7: {
+        greeting: "盛夏の候、",
+        seasonWord: "暑さ厳しき折",
+        softWord: "夏本番を迎え暑さが本格化する頃",
+        shortWord: "厳しい暑さが続く中、"
+      },
+      8: {
+        greeting: "残暑の候、",
+        seasonWord: "厳しい暑さが続いておりますが",
+        softWord: "夏の疲れが出やすい頃",
+        shortWord: "残暑厳しい折、"
+      },
+      9: {
+        greeting: "初秋の候、",
+        seasonWord: "朝夕は涼しくなってまいりましたが",
+        softWord: "少しずつ秋めいてきた頃",
+        shortWord: "季節の変わり目となりましたが、"
+      },
+      10: {
+        greeting: "秋涼の候、",
+        seasonWord: "過ごしやすい気候となりましたが",
+        softWord: "秋が深まり心地よい季節となりましたが",
+        shortWord: "秋も深まってまいりましたが、"
+      },
+      11: {
+        greeting: "晩秋の候、",
+        seasonWord: "朝晩の冷え込みが厳しくなってまいりましたが",
+        softWord: "木枯らしや紅葉が気になる頃",
+        shortWord: "冷え込みが増す中、"
+      },
+      12: {
+        greeting: "師走の候、",
+        seasonWord: "年の瀬を迎え何かとお忙しい折",
+        softWord: "今年も残りわずかとなり慌ただしい頃",
+        shortWord: "年末のお忙しい中、"
+      }
+    };
+
+    const RELATION_EMAIL = {
+      client: {
+        thanks: "平素は格別のご高配を賜り、厚く御礼申し上げます。",
+        lead: "さて、本日は〇〇の件でご連絡いたしました。"
+      },
+      boss: {
+        thanks: "いつも大変お世話になっております。",
+        lead: "〇〇の件についてご相談・ご報告がありご連絡いたしました。"
+      },
+      colleague: {
+        thanks: "いつもお疲れさまです。日頃よりご協力ありがとうございます。",
+        lead: "〇〇の件で共有したいことがあり、ご連絡いたしました。"
+      },
+      longtime: {
+        thanks: "ご無沙汰しております。以前はお世話になりありがとうございました。",
+        lead: "急なご連絡となり恐縮ですが、〇〇の件でお声がけいたしました。"
+      }
+    };
+
+    const RELATION_CHAT = {
+      client: {
+        season: (m) => `${m.greeting}${m.seasonWord}、いつも大変お世話になっております。\n本日、〇〇の件でご連絡いたしました。`,
+        concise: (m) => `${m.shortWord}お疲れさまです。\n〇〇の件、一点ご確認をお願いしたくご連絡しました。`,
+        soft: (m) => `${m.softWord}、いつも大変お世話になっております。\n〇〇の件でご連絡いたしました。お時間のある際にご確認ください。`
+      },
+      boss: {
+        season: (m) => `${m.greeting}${m.seasonWord}、お疲れさまです。\n〇〇の件についてご相談・ご報告がありご連絡いたしました。`,
+        concise: (m) => `${m.shortWord}お疲れさまです。\n〇〇の件、進捗のご報告／ご相談でご連絡しました。`,
+        soft: (m) => `${m.softWord}、お疲れさまです！\n〇〇の件、少しご相談したいことがありご連絡しました。`
+      },
+      colleague: {
+        season: (m) => `${m.greeting}${m.seasonWord}、いつもお疲れさまです。\n〇〇の件で共有したいことがあり、ご連絡しました。`,
+        concise: (m) => `${m.shortWord}お疲れさまです！\n〇〇の件、サクッと共有・確認したくてメッセージしました。`,
+        soft: (m) => `${m.softWord}、お疲れさまです！\n〇〇の件、お時間のあるときに確認いただけると嬉しいです。`
+      },
+      longtime: {
+        season: (m) => `ご無沙汰しております。${m.greeting}${m.seasonWord}、いかがお過ごしでしょうか。\n〇〇の件で久々にご連絡させていただきました。`,
+        concise: (m) => `ご無沙汰しております。${m.shortWord}ご連絡しました。\n〇〇の件でお声がけさせていただきました。`,
+        soft: (m) => `ご無沙汰しております！${m.softWord}、いかがお過ごしでしょうか。\n〇〇の件で久々にご連絡させていただきました。`
+      }
+    };
+
+    const LABELS = {
+      pattern: {
+        season: "時候重視",
+        concise: "簡潔",
+        soft: "やわらかめ"
+      },
+      relation: {
+        client: "取引先・社外",
+        boss: "社内・上司／目上",
+        colleague: "社内・同僚／他部署",
+        longtime: "久しぶりの相手"
+      },
+      media: {
+        email: "メール",
+        chat: "チャット（Slack・Teams等）"
+      }
+    };
+
+    const state = {
+      month: new Date().getMonth() + 1,
+      pattern: "season",
+      relation: "client",
+      media: "email"
+    };
+
+    const monthGrid = document.getElementById("monthGrid");
+    const outputArea = document.getElementById("outputArea");
+    const copyBtn = document.getElementById("copyBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const accordionToggle = document.getElementById("accordionToggle");
+    const accordionBody = document.getElementById("accordionBody");
+    const accordionIcon = document.getElementById("accordionIcon");
+    const metaNote = document.getElementById("metaNote");
+
+    function initMonths() {
+      monthGrid.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "month-btn" + (m === state.month ? " active" : "");
+        btn.textContent = `${m}月`;
+        btn.addEventListener("click", () => {
+          state.month = m;
+          document.querySelectorAll(".month-btn").forEach((el, idx) => {
+            el.classList.toggle("active", idx + 1 === m);
+          });
+          renderOutput();
+        });
+        monthGrid.appendChild(btn);
+      }
+    }
+
+    function generateText() {
+      const m = MONTHLY_DATA[state.month];
+
+      if (state.media === "chat") {
+        const relChat = RELATION_CHAT[state.relation] || RELATION_CHAT.client;
+        const fn = relChat[state.pattern] || relChat.season;
+        return fn(m);
+      }
+
+      const relEmail = RELATION_EMAIL[state.relation] || RELATION_EMAIL.client;
+
+      if (state.pattern === "concise") {
+        return `${m.shortWord}${relEmail.thanks}\n${relEmail.lead}`;
+      }
+
+      if (state.pattern === "soft") {
+        return `${m.softWord}、${relEmail.thanks}\n${relEmail.lead}`;
+      }
+
+      return `${m.greeting}${m.seasonWord}、${relEmail.thanks}\n${relEmail.lead}`;
+    }
+
+    function renderOutput() {
+      outputArea.value = generateText();
+      copyBtn.textContent = "📋 ワンクリックでコピー";
+      copyBtn.classList.remove("copied");
+      metaNote.textContent = `${state.month}月 ／ ${LABELS.media[state.media]} ／ ${LABELS.pattern[state.pattern]} ／ ${LABELS.relation[state.relation]}`;
+    }
+
+    accordionToggle.addEventListener("click", () => {
+      const isOpen = accordionBody.classList.toggle("open");
+      accordionToggle.setAttribute("aria-expanded", String(isOpen));
+      accordionIcon.textContent = isOpen ? "－ 閉じる" : "＋ 開く";
+    });
+
+    function bindChips(containerId, stateKey) {
+      const container = document.getElementById(containerId);
+      container.querySelectorAll(".chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          container.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          state[stateKey] = chip.dataset[stateKey];
+          renderOutput();
+        });
+      });
+    }
+
+    bindChips("patternChips", "pattern");
+    bindChips("relationChips", "relation");
+    bindChips("mediaChips", "media");
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(outputArea.value);
+      } catch {
+        outputArea.select();
+        document.execCommand("copy");
+      }
+      copyBtn.textContent = "✅ コピーしました";
+      copyBtn.classList.add("copied");
+      setTimeout(() => {
+        copyBtn.textContent = "📋 ワンクリックでコピー";
+        copyBtn.classList.remove("copied");
+      }, 1500);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      renderOutput();
+    });
+
+    initMonths();
+    renderOutput();
+  </script>
+</body>
+</html>
